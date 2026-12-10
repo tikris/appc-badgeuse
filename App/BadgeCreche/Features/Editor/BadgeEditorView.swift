@@ -16,6 +16,8 @@ struct BadgeEditorView: View {
     @State private var crecheName: String
     @State private var address: CrecheAddress?
     @State private var lockScreenDistance: LockScreenDistance
+    @State private var crecheHoursOnly: Bool
+    @State private var doorCode: String
     /// Pour les statistiques facultatives : comment la crèche a été choisie pendant cette édition.
     @State private var crecheChoice: (source: CrecheStat.Source, creche: Creche?)?
     @AppStorage(CrecheStats.consentKey) private var sharesCrecheStats = false
@@ -37,6 +39,8 @@ struct BadgeEditorView: View {
         // Pour un nouveau badge, la crèche est choisie d'après la position (pas de préremplissage).
         _address = State(initialValue: existing?.address)
         _lockScreenDistance = State(initialValue: existing?.lockScreenDistance ?? .standard)
+        _crecheHoursOnly = State(initialValue: existing?.limitsLockScreenToCrecheHours ?? false)
+        _doorCode = State(initialValue: existing?.doorCode ?? "")
     }
 
     private var canSave: Bool {
@@ -46,12 +50,13 @@ struct BadgeEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
-                CrecheSection(address: $address, lockScreenDistance: $lockScreenDistance, onSelect: { name, source, creche in
+                CrecheSection(address: $address, lockScreenDistance: $lockScreenDistance, crecheHoursOnly: $crecheHoursOnly, onSelect: { name, source, creche in
                     crecheName = name
                     crecheChoice = (source, creche)
                 }, locatesOnAppear: existing == nil)
                 QRCodeSection(payload: $qrPayload)
                 displaySection
+                doorCodeSection
                 if CrecheStats.isAvailable {
                     statsSection
                 }
@@ -100,6 +105,20 @@ struct BadgeEditorView: View {
         }
     }
 
+    private var doorCodeSection: some View {
+        Section {
+            TextField("Code de la porte, ex. 1234A", text: $doorCode)
+                .keyboardType(.asciiCapable)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+                .privacySensitive()
+        } header: {
+            Text("Code de la porte de la crèche (facultatif)")
+        } footer: {
+            Text("Affiché dans l'application, masqué jusqu'à ce que vous le touchiez. Il reste sur cet iPhone : il n'apparaît pas sur le badge Wallet, n'est jamais transmis et n'est pas sauvegardé dans iCloud.")
+        }
+    }
+
     private var statsSection: some View {
         Section {
             Toggle("Partager le nom de ma crèche, de façon anonyme", isOn: $sharesCrecheStats)
@@ -133,6 +152,9 @@ struct BadgeEditorView: View {
             updatedAt: Date()
         )
         badge.lockScreenDistance = lockScreenDistance
+        badge.limitsLockScreenToCrecheHours = crecheHoursOnly
+        let code = doorCode.trimmingCharacters(in: .whitespacesAndNewlines)
+        badge.doorCode = code.isEmpty ? nil : code
         do {
             try onSave(badge)
             if let crecheChoice, existing?.address != address {
