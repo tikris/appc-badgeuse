@@ -22,6 +22,10 @@ struct BadgeHomeView: View {
             VStack(spacing: 20) {
                 BadgeCardView(badge: badge)
 
+                if let code = badge.displayedDoorCode {
+                    DoorCodeView(code: code)
+                }
+
                 walletSection
 
                 if let statusMessage {

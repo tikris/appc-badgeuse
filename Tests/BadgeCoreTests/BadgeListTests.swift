@@ -32,6 +32,29 @@ final class BadgeListTests: XCTestCase {
         XCTAssertThrowsError(try BadgeData.list(from: Data("pas du json".utf8)))
     }
 
+    // MARK: Code de la porte
+
+    func testDoorCodeIsOptionalAndTrimmed() throws {
+        var saved = badge("A", child: "Léa")
+        XCTAssertNil(saved.displayedDoorCode)
+        saved.doorCode = "  1234A "
+        XCTAssertEqual(saved.displayedDoorCode, "1234A")
+        saved.doorCode = "   "
+        XCTAssertNil(saved.displayedDoorCode)
+        // Badge enregistré avant cette fonction : relu sans code.
+        let older = badge("B")
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(older)) as? [String: Any])
+        json["doorCode"] = nil
+        XCTAssertNil(try BadgeData.list(from: JSONSerialization.data(withJSONObject: json)).first?.doorCode)
+    }
+
+    func testDoorCodeNeverGoesOnTheWalletPass() throws {
+        var withCode = badge("A", child: "Léa")
+        withCode.doorCode = "B2547X"
+        let json = try PassBuilder.passJSON(for: withCode, passTypeIdentifier: "pass.x", teamIdentifier: "T", branding: PassBuilderTests.branding)
+        XCTAssertFalse(String(decoding: json, as: UTF8.self).contains("B2547X"))
+    }
+
     func testListTitleDistinguishesBadges() {
         XCTAssertEqual(badge("A", child: "Léa", creche: "Crèche des Lilas").listTitle, "Léa")
         XCTAssertEqual(badge("A", creche: "Crèche des Lilas").listTitle, "Crèche des Lilas")

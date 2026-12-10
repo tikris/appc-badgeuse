@@ -51,6 +51,10 @@ nonisolated struct BadgeData: Codable, Hashable {
     /// Affichage limité aux heures d'arrivée et de départ (voir CrecheHours) ; absent des badges
     /// enregistrés avant ce réglage.
     var lockScreenCrecheHoursOnly: Bool? = nil
+    /// Code de la porte d'entrée de la crèche, saisi par le parent. Gardé uniquement dans le fichier de
+    /// l'app (chiffré, exclu des sauvegardes iCloud) : jamais sur le pass Wallet, synchronisé par iCloud
+    /// et visible sur l'écran verrouillé, ni transmis.
+    var doorCode: String? = nil
 
     var lockScreenDistance: LockScreenDistance {
         get { lockScreenMeters.flatMap(LockScreenDistance.init(rawValue:)) ?? .standard }
@@ -60,6 +64,12 @@ nonisolated struct BadgeData: Codable, Hashable {
     var limitsLockScreenToCrecheHours: Bool {
         get { lockScreenCrecheHoursOnly ?? false }
         set { lockScreenCrecheHoursOnly = newValue }
+    }
+
+    /// Code de la porte à afficher dans l'app, nil s'il est vide.
+    var displayedDoorCode: String? {
+        let code = doorCode?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return code.isEmpty ? nil : code
     }
 
     /// Nom affiché sur le pass, uniquement si le parent l'a choisi.
